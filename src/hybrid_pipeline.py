@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
@@ -78,13 +79,17 @@ class HybridLLMJudge:
 
     def _build_prompt(self, text: str, roberta_label: int) -> str:
         label_text = "fake" if roberta_label == 1 else "real"
-        return (
-            "You are a fact-checking assistant."
-            "\nRoBERTa predicted the news is {label_text} with index {label}."
-            "\nNews article: {text}"
-            "\nRespond with JSON using keys judgement ('fake' or 'real'),"
-            " confidence (0-1 float), and rationale (short explanation)."
-        ).format(label_text=label_text, label=roberta_label, text=text)
+        # 使用 f-string 直接插入新聞內容，避免舊有 format 在遇到未轉義的大括號時拋出 KeyError。
+        prompt = textwrap.dedent(
+            f"""\
+            You are a fact-checking assistant.
+            RoBERTa predicted the news is {label_text} with index {roberta_label}.
+            News article: {text}
+            Respond with JSON using keys judgement ('fake' or 'real'),
+            confidence (0-1 float), and rationale (short explanation).
+            """
+        ).strip()
+        return prompt
 
     def _parse_response(self, response: str) -> dict:
         try:
